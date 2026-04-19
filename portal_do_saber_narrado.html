@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal do Saber - Aprenda Brincando!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --c1: #FF6B6B; --c2: #FFD93D; --c3: #6BCB77; --c4: #4D96FF;
+    --c5: #FF922B; --bg: #FFF8F0; --card: #fff;
+    --shadow: 0 6px 24px rgba(0,0,0,.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+
+  /* NARRAÇÃO */
+  #narrator-bar {
+    position: fixed; top: 12px; right: 12px; z-index: 999;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .nar-btn {
+    background: #fff; border: 2px solid #ddd; border-radius: 50px;
+    padding: 8px 16px; font-family: 'Nunito', sans-serif; font-weight: 700;
+    font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.1); transition: all .2s;
+  }
+  .nar-btn:hover { transform: scale(1.05); }
+  .nar-btn.active { background: #6BCB77; color: #fff; border-color: #6BCB77; }
+  .nar-btn.muted  { background: #FF6B6B; color: #fff; border-color: #FF6B6B; }
+  #nar-repeat { background: var(--c4); color: #fff; border-color: var(--c4); }
+  #nar-repeat:hover { background: #2d7de8; }
+
+  /* TELAS */
+  .screen { display: none; flex-direction: column; align-items: center; width: 100%; max-width: 680px; }
+  .screen.active { display: flex; }
+
+  /* HUD */
+  #hud {
+    display: none; position: fixed; top: 12px; left: 12px;
+    background: #fff; border-radius: 50px; padding: 8px 18px;
+    box-shadow: var(--shadow); font-weight: 800; font-size: 14px;
+    display: flex; gap: 12px; align-items: center;
+  }
+  #hud.show { display: flex; }
+  .hud-pts { color: var(--c5); }
+  .hud-lvl { color: var(--c4); }
+
+  /* CARD GENÉRICO */
+  .card {
+    background: var(--card); border-radius: 28px;
+    padding: 36px 32px; box-shadow: var(--shadow);
+    text-align: center; width: 100%;
+  }
+  h1 { font-family: 'Fredoka One', cursive; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+  h2 { font-family: 'Fredoka One', cursive; font-size: clamp(1.4rem, 4vw, 2rem); }
+  h3 { font-family: 'Fredoka One', cursive; font-size: 1.3rem; }
+  p  { font-size: 1.05rem; line-height: 1.6; color: #555; }
+
+  /* BOTÕES */
+  .btn {
+    font-family: 'Nunito', sans-serif; font-weight: 800;
+    font-size: 1.1rem; padding: 14px 32px; border: none; border-radius: 50px;
+    cursor: pointer; transition: all .18s; box-shadow: 0 4px 14px rgba(0,0,0,.15);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn:hover { transform: translateY(-2px) scale(1.03); }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--c1); color: #fff; }
+  .btn-green   { background: var(--c3); color: #fff; }
+  .btn-gray    { background: #eee; color: #555; }
+  .btn-small   { font-size: .95rem; padding: 10px 22px; }
+
+  /* INPUT */
+  input[type=text] {
+    font-family: 'Nunito', sans-serif; font-size: 1.1rem;
+    padding: 14px 20px; border: 2.5px solid #eee; border-radius: 50px;
+    width: 100%; max-width: 320px; text-align: center; outline: none;
+    transition: border .2s;
+  }
+  input[type=text]:focus { border-color: var(--c4); }
+
+  /* TELA 1 - BEM-VINDO */
+  #screen-welcome .emoji-row { font-size: 3.5rem; margin: 16px 0; }
+  #screen-welcome h1 { color: var(--c1); margin-bottom: 10px; }
+  #screen-welcome p  { margin-bottom: 28px; font-size: 1.15rem; }
+
+  /* TELA 2 - PERSONAGEM */
+  .avatars-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin: 20px 0; width: 100%;
+  }
+  .avatar-btn {
+    background: #f8f8f8; border: 3px solid transparent; border-radius: 20px;
+    padding: 14px 8px; cursor: pointer; transition: all .18s;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: .95rem;
+  }
+  .avatar-btn:hover { transform: scale(1.06); background: #fff; }
+  .avatar-btn.selected { border-color: var(--c4); background: #EBF4FF; }
+  .avatar-emoji { font-size: 2.8rem; }
+
+  /* TELA 3 - MATÉRIAS */
+  .subjects-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    margin: 22px 0; width: 100%;
+  }
+  .subject-btn {
+    background: #f8f8f8; border: 3px solid transparent; border-radius: 20px;
+    padding: 20px 12px; cursor: pointer; transition: all .18s;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 1rem;
+  }
+  .subject-btn:hover { transform: scale(1.04); }
+  .subject-btn .s-icon { font-size: 2.4rem; }
+  .subject-btn[data-sub="mat"] { border-color: var(--c4); background: #EBF4FF; }
+  .subject-btn[data-sub="por"] { border-color: var(--c3); background: #E8F8EC; }
+  .subject-btn[data-sub="cie"] { border-color: var(--c5); background: #FFF3E0; }
+  .subject-btn[data-sub="ing"] { border-color: var(--c1); background: #FFE8E8; }
+  .subject-btn[data-sub="log"] { border-color: #AA77FF; background: #F3EEFF; }
+
+  /* TELA 4 - PERGUNTA */
+  #question-category { font-size: .9rem; text-transform: uppercase; letter-spacing: 1px; color: #aaa; margin-bottom: 8px; }
+  #question-text { font-family: 'Fredoka One', cursive; font-size: clamp(1.3rem, 3.5vw, 1.8rem); color: #333; margin: 16px 0; line-height: 1.3; }
+  .options-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; width: 100%;
+  }
+  .option-btn {
+    background: #f8f8f8; border: 3px solid #eee; border-radius: 16px;
+    padding: 18px 12px; cursor: pointer; transition: all .18s;
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 1rem;
+    text-align: center; line-height: 1.3;
+  }
+  .option-btn:hover:not(:disabled) { transform: scale(1.03); background: #f0f0f0; }
+  .option-btn.correct  { background: #E8F8EC; border-color: var(--c3); color: #2a7a3a; }
+  .option-btn.wrong    { background: #FFE8E8; border-color: var(--c1); color: #a33; }
+  .option-btn:disabled { cursor: default; }
+  #progress-bar-wrap { width: 100%; background: #eee; border-radius: 50px; height: 10px; margin: 10px 0; }
+  #progress-bar { height: 10px; border-radius: 50px; background: var(--c4); transition: width .5s; }
+  #feedback-msg { font-size: 1.2rem; font-weight: 800; min-height: 32px; margin: 4px 0; }
+  .feedback-ok  { color: var(--c3); }
+  .feedback-err { color: var(--c1); }
+
+  /* TELA 5 - NÍVEL UP */
+  #screen-levelup { animation: popIn .4s; }
+  @keyframes popIn { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  #screen-levelup h1 { color: var(--c2); font-size: 3.5rem; }
+  .stars-row { font-size: 3rem; margin: 12px 0; letter-spacing: 4px; }
+
+  /* TELA 6 - FIM */
+  #screen-end h1 { color: var(--c3); }
+
+  /* BALÃO DA MASCOTE */
+  #mascot-bar {
+    position: fixed; bottom: 16px; left: 16px; right: 16px;
+    display: flex; align-items: flex-end; gap: 12px;
+    pointer-events: none; z-index: 900;
+    opacity: 0; transition: opacity .4s;
+  }
+  #mascot-bar.show { opacity: 1; pointer-events: auto; }
+  #mascot-emoji { font-size: 3rem; }
+  #mascot-bubble {
+    background: #fff; border-radius: 20px 20px 20px 4px;
+    padding: 12px 18px; box-shadow: var(--shadow);
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: .95rem;
+    color: #333; max-width: 320px; line-height: 1.5;
+  }
+
+  /* EXTRAS */
+  .gap { margin: 8px 0; }
+  .gap2 { margin: 16px 0; }
+
+  /* PULSAR animação balão */
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+  .pulse { animation: pulse 1.2s infinite; }
+
+  /* CONFETTI (simplificado) */
+  .confetti-wrap { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 800; }
+  .confetti-piece {
+    position: absolute; top: -20px; width: 10px; height: 10px;
+    border-radius: 3px; animation: fall 2.5s linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HUD -->
+<div id="hud">
+  <span class="hud-lvl">🏆 Nível <span id="hud-lvl-val">1</span></span>
+  <span class="hud-pts">⭐ <span id="hud-pts-val">0</span> pts</span>
+</div>
+
+<!-- BARRA DE NARRAÇÃO -->
+<div id="narrator-bar">
+  <button class="nar-btn active" id="nar-toggle" onclick="toggleNarrator()">🔊 Narração ligada</button>
+  <button class="nar-btn" id="nar-repeat" onclick="repeatNarration()">🔁 Repetir</button>
+</div>
+
+<!-- BALÃO MASCOTE -->
+<div id="mascot-bar">
+  <div id="mascot-emoji">🦄</div>
+  <div id="mascot-bubble" id="mascot-text">Olá! Vamos aprender juntos!</div>
+</div>
+
+<!-- TELA 1: BEM-VINDO -->
+<div class="screen active" id="screen-welcome">
+  <div class="card">
+    <div class="emoji-row">🚀 🎨 🧩 🎈</div>
+    <h1>🌟 Aprendendo<br>Brincando! 🌟</h1>
+    <p class="gap2">Bem-vindo ao Portal do Saber!<br>Aqui você vai aprender se divertindo muito!</p>
+    <button class="btn btn-primary pulse" onclick="goTo('screen-char')">INICIAR AVENTURA! 🚀</button>
+  </div>
+</div>
+
+<!-- TELA 2: ESCOLHER PERSONAGEM -->
+<div class="screen" id="screen-char">
+  <div class="card">
+    <h2>✨ Escolha seu Amigo de Aventura! ✨</h2>
+    <div class="avatars-grid" id="avatars-grid">
+      <!-- gerado via JS -->
+    </div>
+    <div class="gap">
+      <label style="font-weight:700;font-size:1rem;display:block;margin-bottom:8px">Como você se chama?</label>
+      <input type="text" id="player-name" placeholder="Seu nome aqui..." maxlength="20" oninput="checkName()">
+    </div>
+    <div class="gap2">
+      <button class="btn btn-primary" id="btn-start-game" disabled onclick="startGame()">VAMOS BRINCAR! 🚀</button>
+    </div>
+    <button class="btn btn-gray btn-small" onclick="goTo('screen-welcome')">⬅ Voltar</button>
+  </div>
+</div>
+
+<!-- TELA 3: ESCOLHER MATÉRIA -->
+<div class="screen" id="screen-subject">
+  <div class="card">
+    <h2>O que vamos aprender hoje?</h2>
+    <div class="subjects-grid">
+      <button class="subject-btn" data-sub="mat" onclick="chooseSubject('mat')">
+        <span class="s-icon">🔢</span>Matemática
+      </button>
+      <button class="subject-btn" data-sub="por" onclick="chooseSubject('por')">
+        <span class="s-icon">📚</span>Português
+      </button>
+      <button class="subject-btn" data-sub="cie" onclick="chooseSubject('cie')">
+        <span class="s-icon">🌍</span>Ciências
+      </button>
+      <button class="subject-btn" data-sub="ing" onclick="chooseSubject('ing')">
+        <span class="s-icon">🇺🇸</span>Inglês
+      </button>
+      <button class="subject-btn" data-sub="log" onclick="chooseSubject('log')" style="grid-column:span 2">
+        <span class="s-icon">🧠</span>Lógica
+      </button>
+    </div>
+    <button class="btn btn-gray btn-small" onclick="goTo('screen-subject')">⬅ Voltar</button>
+  </div>
+</div>
+
+<!-- TELA 4: PERGUNTA -->
+<div class="screen" id="screen-question">
+  <div class="card">
+    <div id="progress-bar-wrap"><div id="progress-bar" style="width:0%"></div></div>
+    <p id="question-category">Matemática</p>
+    <div id="question-text">Qual é o resultado de 2 + 2?</div>
+    <div class="options-grid" id="options-grid"></div>
+    <div id="feedback-msg"></div>
+    <button class="btn btn-green gap" id="btn-next" style="display:none" onclick="nextQuestion()">Próxima ➡</button>
+    <button class="btn btn-gray btn-small gap" onclick="goTo('screen-subject')">📚 Trocar matéria</button>
+  </div>
+</div>
+
+<!-- TELA 5: NÍVEL UP -->
+<div class="screen" id="screen-levelup">
+  <div class="card">
+    <div class="stars-row">⭐⭐⭐</div>
+    <h1>🎉 PARABÉNS! 🎉</h1>
+    <h3 class="gap2">Você é incrível,<br><span id="levelup-name" style="color:var(--c1)">Herói</span>!</h3>
+    <p class="gap">Você subiu para o nível:</p>
+    <h2 style="color:var(--c4)" class="gap" id="levelup-text">Nível 2</h2>
+    <p class="gap">Continue assim! 🚀</p>
+    <button class="btn btn-primary gap2 pulse" onclick="goTo('screen-subject')">VAMOS CONTINUAR! 🚀</button>
+  </div>
+</div>
+
+<!-- CONFETTI -->
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<script>
+// ──────────────────────────────────────────────
+//  DADOS DO JOGO
+// ──────────────────────────────────────────────
+const AVATARS = [
+  {e:'🦄',n:'Unicórnio'},{e:'🐬',n:'Golfinho'},{e:'🐉',n:'Dragão'},
+  {e:'🐱',n:'Gatinho'},{e:'🦁',n:'Leão'},{e:'🐼',n:'Panda'},
+  {e:'🐰',n:'Coelho'},{e:'🐶',n:'Cãozinho'},{e:'🐵',n:'Macaco'}
+];
+
+const QUESTIONS = {
+  mat: [
+    { q:'Quanto é 5 + 3?', opts:['6','8','9','7'], ans:1 },
+    { q:'Quanto é 10 - 4?', opts:['5','7','6','8'], ans:2 },
+    { q:'Quanto é 3 × 4?', opts:['10','11','12','14'], ans:2 },
+    { q:'Quantos lados tem um triângulo?', opts:['2','3','4','5'], ans:1 },
+    { q:'Qual número vem depois do 19?', opts:['18','21','20','22'], ans:2 },
+    { q:'Quanto é 2 × 5?', opts:['7','8','10','9'], ans:2 },
+    { q:'Quanto é 15 ÷ 3?', opts:['4','6','5','7'], ans:2 },
+    { q:'Qual é o dobro de 6?', opts:['10','12','11','14'], ans:1 },
+  ],
+  por: [
+    { q:'Qual palavra é um ANIMAL?', opts:['Mesa','Cadeira','Gato','Livro'], ans:2 },
+    { q:'Quantas vogais têm a palavra "ESCOLA"?', opts:['2','3','4','5'], ans:1 },
+    { q:'Qual é o plural de "flor"?', opts:['flores','floris','flors','florens'], ans:0 },
+    { q:'Qual palavra rima com "pão"?', opts:['Bolo','Leão','Casa','Gato'], ans:1 },
+    { q:'Como se chama quem escreve livros?', opts:['Ator','Autor','Pintor','Músico'], ans:1 },
+    { q:'Qual frase está correta?', opts:['Eu vai','Nós fomos','Ela foram','Tu vai'], ans:1 },
+    { q:'Qual palavra tem acento?', opts:['caderno','mesa','pé','bola'], ans:2 },
+    { q:'Quantas letras tem o alfabeto?', opts:['24','25','26','27'], ans:2 },
+  ],
+  cie: [
+    { q:'Qual planeta fica mais próximo do Sol?', opts:['Vênus','Terra','Mercúrio','Marte'], ans:2 },
+    { q:'O que as plantas precisam para fazer fotossíntese?', opts:['Sal','Luz do Sol','Gelo','Areia'], ans:1 },
+    { q:'Qual animal é mamífero?', opts:['Cobra','Tartaruga','Baleia','Peixe'], ans:2 },
+    { q:'Qual é o estado físico da água quando congela?', opts:['Líquido','Gasoso','Sólido','Plasma'], ans:2 },
+    { q:'De onde vem o mel?', opts:['Borboletas','Abelhas','Formigas','Pássaros'], ans:1 },
+    { q:'Quantos ossos tem o corpo humano adulto?', opts:['106','206','306','406'], ans:1 },
+    { q:'O que forma um arco-íris?', opts:['Fogo e vento','Luz e chuva','Nuvens e neve','Terra e água'], ans:1 },
+    { q:'Qual gás respiramos para viver?', opts:['Dióxido de carbono','Nitrogênio','Oxigênio','Hidrogênio'], ans:2 },
+  ],
+  ing: [
+    { q:'Como se diz "cachorro" em inglês?', opts:['Cat','Bird','Dog','Fish'], ans:2 },
+    { q:'Como se diz "maçã" em inglês?', opts:['Banana','Orange','Apple','Grape'], ans:2 },
+    { q:'O que significa "Hello"?', opts:['Tchau','Obrigado','Olá','Por favor'], ans:2 },
+    { q:'Como se diz "azul" em inglês?', opts:['Green','Red','Blue','Yellow'], ans:2 },
+    { q:'O que significa "school"?', opts:['Casa','Escola','Loja','Parque'], ans:1 },
+    { q:'Como se diz "gato" em inglês?', opts:['Dog','Fish','Cat','Bird'], ans:2 },
+    { q:'O que significa "water"?', opts:['Fogo','Terra','Ar','Água'], ans:3 },
+    { q:'Como se diz "feliz" em inglês?', opts:['Sad','Happy','Angry','Tired'], ans:1 },
+  ],
+  log: [
+    { q:'Se todos os gatos são animais, então um gato é...', opts:['Uma planta','Um animal','Uma pedra','Um carro'], ans:1 },
+    { q:'Qual vem depois: 2, 4, 6, 8, __?', opts:['9','11','10','12'], ans:2 },
+    { q:'Se hoje é segunda, qual dia é amanhã?', opts:['Domingo','Terça','Quarta','Sábado'], ans:1 },
+    { q:'Qual é o oposto de "quente"?', opts:['Úmido','Seco','Frio','Grande'], ans:2 },
+    { q:'5, 10, 15, 20... qual é o próximo?', opts:['22','24','25','30'], ans:2 },
+    { q:'Se Ana tem 3 balas e ganhou mais 5, quantas ela tem?', opts:['7','9','8','6'], ans:2 },
+    { q:'Qual figura tem 4 lados iguais?', opts:['Triângulo','Círculo','Retângulo','Quadrado'], ans:3 },
+    { q:'O que vem primeiro: Almoço, Café da manhã ou Jantar?', opts:['Jantar','Almoço','Café da manhã','Nenhum'], ans:2 },
+  ]
+};
+
+const SUBJECT_NAMES = {mat:'Matemática',por:'Português',cie:'Ciências',ing:'Inglês',log:'Lógica'};
+const LEVELS = ['Iniciante','Explorador','Aventureiro','Herói','Mestre','Campeão'];
+
+// ──────────────────────────────────────────────
+//  ESTADO
+// ──────────────────────────────────────────────
+let state = {
+  name: '', avatar: null, avatarEmoji: '🦄',
+  points: 0, level: 1,
+  subject: null,
+  qIndex: 0, qList: [],
+  narrating: true
+};
+
+// ──────────────────────────────────────────────
+//  NARRAÇÃO
+// ──────────────────────────────────────────────
+let lastNarText = '';
+function narrate(text, delay=0) {
+  lastNarText = text;
+  if (!state.narrating) return;
+  setTimeout(() => {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR'; u.rate = 0.92; u.pitch = 1.1; u.volume = 1;
+    // tenta voz pt-BR
+    const voices = speechSynthesis.getVoices();
+    const ptBR = voices.find(v => v.lang === 'pt-BR') || voices.find(v => v.lang.startsWith('pt'));
+    if (ptBR) u.voice = ptBR;
+    window.speechSynthesis.speak(u);
+  }, delay);
+}
+function repeatNarration() { narrate(lastNarText); }
+function toggleNarrator() {
+  state.narrating = !state.narrating;
+  const btn = document.getElementById('nar-toggle');
+  if (state.narrating) {
+    btn.textContent = '🔊 Narração ligada';
+    btn.className = 'nar-btn active';
+  } else {
+    window.speechSynthesis.cancel();
+    btn.textContent = '🔇 Narração desligada';
+    btn.className = 'nar-btn muted';
+  }
+}
+// Carrega vozes
+if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = () => {};
+
+// ──────────────────────────────────────────────
+//  MASCOTE
+// ──────────────────────────────────────────────
+function showMascot(text, delay=400) {
+  setTimeout(() => {
+    const bar = document.getElementById('mascot-bar');
+    document.getElementById('mascot-bubble').textContent = text;
+    document.getElementById('mascot-emoji').textContent = state.avatarEmoji;
+    bar.classList.add('show');
+    setTimeout(() => bar.classList.remove('show'), 4500);
+  }, delay);
+}
+
+// ──────────────────────────────────────────────
+//  NAVEGAÇÃO
+// ──────────────────────────────────────────────
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+
+  const hud = document.getElementById('hud');
+
+  if (id === 'screen-welcome') {
+    hud.classList.remove('show');
+    narrate('Bem-vindo ao Portal do Saber! Aprendendo brincando! Toque em Iniciar Aventura para começar!', 300);
+    showMascot('Olá! Vamos aprender juntos! 🎉', 800);
+  }
+  else if (id === 'screen-char') {
+    buildAvatars();
+    narrate('Escolha seu amigo de aventura e diga como você se chama!', 300);
+    showMascot('Qual vai ser o seu amigo de aventura? 🤩', 800);
+  }
+  else if (id === 'screen-subject') {
+    hud.classList.add('show');
+    updateHUD();
+    const greeting = state.name ? `Ótimo, ${state.name}!` : 'Ótimo!';
+    narrate(`${greeting} O que vamos aprender hoje? Escolha uma matéria!`, 300);
+    showMascot('Qual matéria vamos aprender hoje? 📚', 800);
+  }
+}
+
+// ──────────────────────────────────────────────
+//  AVATARES
+// ──────────────────────────────────────────────
+function buildAvatars() {
+  const grid = document.getElementById('avatars-grid');
+  grid.innerHTML = '';
+  AVATARS.forEach((av, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'avatar-btn' + (state.avatar === i ? ' selected' : '');
+    btn.innerHTML = `<span class="avatar-emoji">${av.e}</span>${av.n}`;
+    btn.onclick = () => selectAvatar(i);
+    grid.appendChild(btn);
+  });
+}
+function selectAvatar(i) {
+  state.avatar = i;
+  state.avatarEmoji = AVATARS[i].e;
+  document.querySelectorAll('.avatar-btn').forEach((b,j) =>
+    b.classList.toggle('selected', j===i)
+  );
+  narrate(`Você escolheu ${AVATARS[i].n}! Que ótima escolha!`);
+  checkName();
+}
+function checkName() {
+  const v = document.getElementById('player-name').value.trim();
+  state.name = v;
+  document.getElementById('btn-start-game').disabled = !(state.avatar !== null && v.length >= 2);
+}
+function startGame() {
+  state.name = document.getElementById('player-name').value.trim();
+  narrate(`Boa sorte, ${state.name}! Vamos brincar!`);
+  goTo('screen-subject');
+}
+
+// ──────────────────────────────────────────────
+//  JOGO
+// ──────────────────────────────────────────────
+function chooseSubject(sub) {
+  state.subject = sub;
+  const qs = [...QUESTIONS[sub]];
+  // embaralha
+  for (let i = qs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [qs[i],qs[j]] = [qs[j],qs[i]];
+  }
+  state.qList = qs.slice(0, 5);
+  state.qIndex = 0;
+  showQuestion();
+}
+
+function showQuestion() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-question').classList.add('active');
+
+  const q = state.qList[state.qIndex];
+  const total = state.qList.length;
+  const pct = (state.qIndex / total) * 100;
+
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('question-category').textContent = SUBJECT_NAMES[state.subject];
+  document.getElementById('question-text').textContent = q.q;
+  document.getElementById('feedback-msg').textContent = '';
+  document.getElementById('btn-next').style.display = 'none';
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => answerQuestion(i, btn);
+    grid.appendChild(btn);
+  });
+
+  // Narra a pergunta
+  const narText = `Pergunta ${state.qIndex+1} de ${total}: ${q.q}. As opções são: ${q.opts.join(', ')}.`;
+  narrate(narText, 400);
+  showMascot(`Pergunta ${state.qIndex+1} de ${total}. Você consegue! 💪`, 600);
+}
+
+function answerQuestion(idx, btn) {
+  const q = state.qList[state.qIndex];
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  if (idx === q.ans) {
+    btn.classList.add('correct');
+    const pts = 10 * state.level;
+    state.points += pts;
+    updateHUD();
+    document.getElementById('feedback-msg').innerHTML = `<span class="feedback-ok">✅ Correto! +${pts} pontos!</span>`;
+    narrate(`Parabéns! Resposta correta! Você ganhou ${pts} pontos!`);
+    showMascot(`Isso aí! Resposta correta! 🎉`, 300);
+    spawnConfetti();
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.ans].classList.add('correct');
+    document.getElementById('feedback-msg').innerHTML = `<span class="feedback-err">❌ Ops! A resposta era: ${q.opts[q.ans]}</span>`;
+    narrate(`Ops! Não foi dessa vez. A resposta correta era: ${q.opts[q.ans]}. Continue tentando!`);
+    showMascot(`Não desanime! A próxima você acerta! 😊`, 300);
+  }
+
+  document.getElementById('btn-next').style.display = 'inline-flex';
+
+  // Verifica level up
+  const threshold = state.level * 50;
+  if (state.points >= threshold && state.level < LEVELS.length - 1) {
+    state.level++;
+    setTimeout(() => showLevelUp(), 1800);
+  }
+}
+
+function nextQuestion() {
+  state.qIndex++;
+  if (state.qIndex >= state.qList.length) {
+    // Fim do set
+    narrate(`Você terminou as perguntas de ${SUBJECT_NAMES[state.subject]}! Escolha outra matéria!`, 300);
+    showMascot('Você chegou ao fim das perguntas! Escolha outra matéria! 🎊', 600);
+    goTo('screen-subject');
+  } else {
+    showQuestion();
+  }
+}
+
+function showLevelUp() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-levelup').classList.add('active');
+  document.getElementById('levelup-name').textContent = state.name || 'Herói';
+  document.getElementById('levelup-text').textContent = LEVELS[state.level - 1] + ' ' + getLevelEmoji();
+  updateHUD();
+  narrate(`Incrível, ${state.name || 'herói'}! Você subiu de nível! Agora você é ${LEVELS[state.level-1]}!`, 400);
+  showMascot(`Uau! Você subiu de nível! 🏆`, 700);
+  spawnConfetti(80);
+}
+
+function getLevelEmoji() {
+  const emojis = ['🌱','⭐','🔥','💎','🏆','👑'];
+  return emojis[state.level - 1] || '🌟';
+}
+
+// ──────────────────────────────────────────────
+//  HUD
+// ──────────────────────────────────────────────
+function updateHUD() {
+  document.getElementById('hud-pts-val').textContent = state.points;
+  document.getElementById('hud-lvl-val').textContent = state.level;
+}
+
+// ──────────────────────────────────────────────
+//  CONFETTI
+// ──────────────────────────────────────────────
+function spawnConfetti(n = 30) {
+  const wrap = document.getElementById('confetti-wrap');
+  wrap.innerHTML = '';
+  const colors = ['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF922B','#AA77FF'];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left:${Math.random()*100}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-delay:${Math.random()*0.8}s;
+      animation-duration:${1.5 + Math.random()}s;
+      transform:rotate(${Math.random()*360}deg);
+      width:${6+Math.random()*10}px; height:${6+Math.random()*10}px;
+    `;
+    wrap.appendChild(el);
+  }
+  setTimeout(() => { wrap.innerHTML = ''; }, 3000);
+}
+
+// ──────────────────────────────────────────────
+//  INIT
+// ──────────────────────────────────────────────
+goTo('screen-welcome');
+</script>
+</body>
+</html>
